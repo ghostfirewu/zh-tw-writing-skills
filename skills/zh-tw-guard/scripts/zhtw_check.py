@@ -73,6 +73,16 @@ def simplified_chars():
     return gb_only_chars() - taiwan_chars()
 
 
+@lru_cache(None)
+def extra_simplified():
+    """data/簡體補充.txt：簡體形也在 Big5 次常用字區、上面的判準抓不到的字。{字: 排除詞清單}"""
+    table = {}
+    for ln in read_list('簡體補充.txt'):
+        f = ln.split(',')
+        table[f[0].strip()] = [w for w in f[1].split('|') if w] if len(f) > 1 else []
+    return table
+
+
 def read_list(name):
     path = os.path.join(DATA, name)
     with open(path, encoding='utf-8-sig') as f:
@@ -205,6 +215,7 @@ def check_text(text, only=CATEGORIES, level=('A', 'B'), config=None, stats=None)
     lines = text.split('\n')
     masks = code_mask(lines) if '用語' in only else None
     gb_only = simplified_chars()
+    extra = extra_simplified()
     otm = one_to_many()
     allow = config['allow'] if config else []
     n_allowed = 0
@@ -217,6 +228,8 @@ def check_text(text, only=CATEGORIES, level=('A', 'B'), config=None, stats=None)
             for i, ch in enumerate(line):
                 if ch in gb_only:
                     add('簡體', i, i + 1, note='GB2312 有、Big5 無的字；地名、日本人名可能誤報')
+                elif ch in extra and not covered(line, i, i + 1, extra[ch]):
+                    add('簡體', i, i + 1, note='常用簡體字（見 簡體補充.txt）；姓氏、古籍、日本專名可能誤報')
 
         if '一簡多繁' in only:
             for i, ch in enumerate(line):
