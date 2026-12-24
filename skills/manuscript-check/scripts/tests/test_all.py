@@ -71,6 +71,15 @@ expect([h.match for h in r.hits if h.category == '簡體字'] == ['这'], '台�
 r = rare.run(fake, cfg)
 expect(has(r.hits, '漢字（基本區）', '酶') and '也是簡體字' not in next(h.note for h in r.hits if h.match == '酶'), '罕用字照列「酶」，但不註「也是簡體字」')
 
+fake = docx_text.Doc('x', [docx_text.Para('內文', 1, '心理發展之後去理發。', 'Normal', None, False, '章')])
+r = simplified.run(fake, cfg)
+expect([(h.match, h.start) for h in r.hits if h.category == '錯轉繁'] == [('理發', 7)], '錯轉排除詞：「心理發展」不報、單獨的「理發」照報')
+old = cfg['簡體'].pop('錯轉排除清單', None)
+r = simplified.run(fake, cfg)
+expect(count(r.hits, '錯轉繁', '理發') == 2, '舊設定檔沒有「錯轉排除清單」時，行為和以前一樣')
+if old is not None:
+    cfg['簡體']['錯轉排除清單'] = old
+
 print('[排除詞與白名單長詞]')
 fake = docx_text.Doc('x', [docx_text.Para('內文', 1, '分成若干部分，干部開會；管理理論與我的的書。', 'Normal', None, False, '章')])
 r = simplified.run(fake, cfg)

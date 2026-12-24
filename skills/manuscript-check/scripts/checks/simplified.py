@@ -106,11 +106,17 @@ def run(doc, cfg):
     res.table = [['二字組', '次數', '已知可疑', '字', '首見章', '首見位置']] + rows
     res.table_title = '一簡多繁字組全表'
 
+    # 錯轉排除清單是後來加的；舊設定檔沒有這一項時不排除
+    wrong_exc = {}
+    for ln in read_lines(sec.get('錯轉排除清單', '')):
+        w, _, exc = ln.partition(',')
+        wrong_exc[w.strip()] = [e for e in exc.split('|') if e]
     for w in read_lines(sec.get('錯轉清單', '')):
         for p in doc.paras:
             start = p.text.find(w)
             while start >= 0:
-                res.hits.append(Hit('錯轉繁', p, w, start, start + len(w), '轉換器選錯繁體；跨詞界時為誤報（例：頭＋發燙）'))
+                if not covered(p.text, start, start + len(w), wrong_exc.get(w, ())):
+                    res.hits.append(Hit('錯轉繁', p, w, start, start + len(w), '轉換器選錯繁體；跨詞界時為誤報（例：頭＋發燙）'))
                 start = p.text.find(w, start + 1)
 
     res.notes.append('一簡多繁字集為手列、非全集（設定/一簡多繁.txt）；「一簡多繁字組全表」列出所有二字組供逐種判讀')
