@@ -96,6 +96,18 @@ def misconversions():
     return tuple(read_list('錯轉.txt'))
 
 
+@lru_cache(None)
+def misconversion_excludes():
+    """{錯轉詞: 排除詞清單}，格式見 data/錯轉排除.txt 檔頭。沒有這個檔＝不排除。"""
+    if not os.path.isfile(os.path.join(DATA, '錯轉排除.txt')):
+        return {}
+    table = {}
+    for ln in read_list('錯轉排除.txt'):
+        w, _, exc = ln.partition(',')
+        table[w.strip()] = [e for e in exc.split('|') if e]
+    return table
+
+
 def parse_terms(lines):
     rows = []
     for ln in lines:
@@ -221,7 +233,8 @@ def check_text(text, only=CATEGORIES, level=('A', 'B'), config=None, stats=None)
             for w in misconversions():
                 i = line.find(w)
                 while i >= 0:
-                    add('錯轉', i, i + len(w), note='轉換器選錯繁體；跨詞界時為誤報（例：頭＋發燙）')
+                    if not covered(line, i, i + len(w), misconversion_excludes().get(w, ())):
+                        add('錯轉', i, i + len(w), note='轉換器選錯繁體；跨詞界時為誤報（例：頭＋發燙）')
                     i = line.find(w, i + 1)
 
         if '用語' in only:
