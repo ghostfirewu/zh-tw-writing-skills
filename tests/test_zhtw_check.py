@@ -30,6 +30,20 @@ for txt in ('酶的活性', '多肽鏈', '苷類', '吲哚', '萘', '呋喃', '�
     expect(matches(txt, '簡體') == [], f'台灣正字（Big5 未收）不算簡體：{txt}')
 expect(not (zc.taiwan_chars() & set('这个东着叶广')), '台灣正字清單不含簡體字與異體字（这个东着叶广）')
 
+# 簡體補充：簡體形也在 Big5 次常用字區的字（GB2312 減 Big5 抓不到）
+expect(matches('与气候有关的体验', '簡體') == ['与', '气', '关', '体', '验'], '簡體補充：与、气、体')
+expect(matches('价格优惠，确认机构', '簡體') == ['价', '优', '确', '认', '机', '构'], '簡體補充：价、优、确、机、构')
+expect(not (set(zc.extra_simplified()) & zc.gb_only_chars()), '簡體補充不重複列原判準已抓到的字')
+expect(not (set(zc.extra_simplified()) & set('庄涂淀')), '簡體補充不收 庄、涂、淀')
+for txt in ('手頭拮据', '胜肽鏈', '万俟卨', '南宮适', '党項人', '白洋淀', '涂先生', '內埔庄', '与謝野晶子'):
+    expect(matches(txt, '簡體') == [], f'簡體補充：排除詞或不收，不報：{txt}')
+for txt, word in (('万一下雨', '万'), ('与那些人', '与'), ('党員大會', '党'), ('柜子', '柜'), ('正确', '确'),
+                  ('种類很多', '种'), ('胜利', '胜'), ('苹果', '苹'), ('适合', '适')):
+    expect(matches(txt, '簡體') == [word], f'簡體補充加排除詞後照報：{txt}')
+expect(matches('手頭拮据，数据不足', '簡體') == ['数', '据'], '排除詞只蓋住自己那一處')
+expect(matches('涂料、糊涂、淀粉、沉淀', '一簡多繁') == ['涂料', '糊涂', '淀粉', '沉淀'], '一簡多繁：涂、淀看二字組')
+expect(matches('涂先生住在淀川旁', '一簡多繁') == [], '一簡多繁：姓涂、地名淀川不報')
+
 # 一簡多繁
 expect(matches('我們以后再說', '一簡多繁') == ['以后'], '一簡多繁：以后')
 expect(matches('皇后與太后', '一簡多繁') == [], '一簡多繁：排除詞（皇后、太后）不報')
@@ -157,7 +171,7 @@ for txt, word in (('高清畫面', '高清'), ('點選圖標', '圖標'), ('中�
     expect(matches(txt, '用語') == [word], f'加排除詞後照報：{txt}')
 
 # 兩份共用清單必須一致（manuscript-check 的設定檔是 zh-tw-guard 的複本）
-for name in ('一簡多繁.txt', '錯轉.txt', '錯轉排除.txt', '台灣正字.txt'):
+for name in ('一簡多繁.txt', '錯轉.txt', '錯轉排除.txt', '台灣正字.txt', '簡體補充.txt'):
     a = open(os.path.join(ROOT, 'skills', 'zh-tw-guard', 'data', name), encoding='utf-8-sig').read()
     b = open(os.path.join(ROOT, 'skills', 'manuscript-check', 'scripts', '設定', name), encoding='utf-8-sig').read()
     expect(a == b, f'{name} 兩份一致（zh-tw-guard/data 與 manuscript-check/scripts/設定）')

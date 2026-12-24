@@ -1,6 +1,7 @@
 """② 簡體殘留、一簡多繁、錯轉繁、異常字元。
 
 簡體字判準用字元集特徵（不用手寫字表）：GB2312 收錄、標準 Big5 沒收錄的漢字列為候選。
+簡體形也在 Big5 次常用字區的字（与、气、机……）這個判準抓不到，另列在 設定/簡體補充.txt。
 台灣也用的字（酶、肽……）列在 設定/台灣正字.txt，不報；地名、日本人名、罕用植物名常屬誤報，由編輯逐字判斷。
 """
 from collections import Counter, defaultdict
@@ -42,6 +43,16 @@ def taiwan_chars(cfg):
     return frozenset(ln.split('\t')[0].strip() for ln in read_lines(path) if ln.strip())
 
 
+def extra_simplified(cfg):
+    """設定的簡體補充清單：上面的判準抓不到的常用簡體字。{字: 排除詞清單}；沒設定就是空的。"""
+    path = cfg['簡體'].get('簡體補充清單', '') if cfg.has_section('簡體') else ''
+    table = {}
+    for ln in read_lines(path):
+        f = ln.split(',')
+        table[f[0].strip()] = [w for w in f[1].split('|') if w] if len(f) > 1 else []
+    return table
+
+
 def _odd_char(ch):
     o = ord(ch)
     if 0xE000 <= o <= 0xF8FF or o >= 0xF0000:
@@ -61,11 +72,12 @@ def run(doc, cfg):
     res = Result('② 簡體與異常字元')
     sec = cfg['簡體']
     gb_only = gb_only_chars() - taiwan_chars(cfg)
+    extra = extra_simplified(cfg)
 
     seen = Counter()
     for p in doc.paras:
         for i, ch in enumerate(p.text):
-            if ch in gb_only:
+            if ch in gb_only or (ch in extra and not covered(p.text, i, i + 1, extra[ch])):
                 seen[ch] += 1
                 if seen[ch] <= PER_CHAR_CAP:
                     res.hits.append(Hit('簡體字', p, ch, i, i + 1))

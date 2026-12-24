@@ -29,6 +29,9 @@ def expect(cond, name):
 code, err = run({'tool_name': 'Write', 'tool_input': {'file_path': '/p/a.md', 'content': '我們以后再說这个'}})
 expect(code == 2 and '以后' in err and '这' in err, 'Write 有簡體 → exit 2，stderr 列出命中')
 
+code, err = run({'tool_name': 'Write', 'tool_input': {'file_path': '/p/a.md', 'content': '天气与机票'}})
+expect(code == 2 and '气' in err and '与' in err and '机' in err, 'Big5 次常用字區的簡體字（气、与、机）也提醒')
+
 code, _ = run({'tool_name': 'Write', 'tool_input': {'file_path': '/p/a.md', 'content': '我們以後再說這個'}})
 expect(code == 0, 'Write 全正體 → exit 0')
 
