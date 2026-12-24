@@ -118,6 +118,16 @@ for txt, word in (('刷新網頁', '刷新'), ('激活帳號', '激活'), ('寫�
     hits = zc.check_text(txt, only=('用語',))
     expect([h['match'] for h in hits] == [word] and hits[0]['level'] == 'B', f'B 級：{word}')
 
+# A 級詞跨詞界、專名的誤報
+for txt in ('菌絲在組織內存在多年', '倉庫內存放三批貨', '以三項指標量化成效', '目標量偏高', '主線程式已更新', '離線程式',
+            '內文檔已交給美編', '全文檔另外寄出', '字節跳動', '臺灣獼猴桃', '獼猴桃科植物', '稍微調用詞', '強調用水安全'):
+    expect(matches(txt, '用語') == [], f'不誤報：{txt}')
+for txt, word in (('內存不足', '內存'), ('內存有限', '內存'), ('標量與矢量', '標量'), ('多線程', '線程'),
+                  ('請看本文檔', '文檔'), ('佔四個字節', '字節'), ('呼叫端調用函式', '調用')):
+    expect(word in matches(txt, '用語'), f'加排除詞後照報：{txt}')
+hits = zc.check_text('買一盒獼猴桃', only=('用語',))
+expect([(h['match'], h['level']) for h in hits] == [('獼猴桃', 'B')], 'B 級：獼猴桃（台灣也是植物名）')
+
 # 兩份共用清單必須一致（manuscript-check 的設定檔是 zh-tw-guard 的複本）
 for name in ('一簡多繁.txt', '錯轉.txt', '台灣正字.txt'):
     a = open(os.path.join(ROOT, 'skills', 'zh-tw-guard', 'data', name), encoding='utf-8-sig').read()
